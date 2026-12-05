@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Annotated
 
 import typer
 from rich.columns import Columns
+from rich.markup import escape
 from rich.panel import Panel
 
 from stare.cli import utils
@@ -29,14 +30,25 @@ subgroup_app = typer.Typer(help="Subgroup search commands.", rich_markup_mode="r
 
 
 def _render_search_table(result: SubgroupSearchResult) -> None:
-    groups: dict[str, list[str]] = defaultdict(list)
+    # prefix -> [(suffix, conveners)], so each card lists its subgroups with
+    # their conveners alongside
+    groups: dict[str, list[tuple[str, str]]] = defaultdict(list)
     for item in result.results:
         name = item.name or ""
         prefix, _, suffix = name.partition("-")
-        groups[prefix].append(suffix or name)
+        groups[prefix].append((suffix or name, utils.format_people(item.conveners)))
 
     panels = [
-        Panel("\n".join(sorted(subs)), title=f"[bold]{prefix}[/bold]", expand=False)
+        Panel(
+            "\n".join(
+                f"{escape(sub)}  [dim]{escape(conveners)}[/dim]"
+                if conveners
+                else escape(sub)
+                for sub, conveners in sorted(subs)
+            ),
+            title=f"[bold]{prefix}[/bold]",
+            expand=False,
+        )
         for prefix, subs in sorted(groups.items())
     ]
     utils.console.print(
