@@ -1,8 +1,20 @@
 openapi: 3.0.3
 info:
   title: ATLAS Analysis and Documents API
-  description: API for ATLAS Publication Tracking system.
-  version: 1.0.0
+  description: >
+    API for ATLAS Publication Tracking system.
+
+    Breaking change: date fields are now reported as a plain date, `2018-11-28`,
+    except for the four fields that also report a time, `2024-03-05T14:30`, all
+    of them on `/searchPaper`: `publicationPhase.arXivSubmissionDate`,
+    `publicationPhase.firstRefereeReportDate`, `publicationPhase.firstProofDate`
+    and `publicationPhase.publishedOnlineDate`. Previously every date was
+    reported as a full datetime such as `2018-11-28T00:00:00+01:00`, which
+    asserted a time and a timezone offset that the database does not hold.
+    Filters take these same two shapes, so a value read from a result can be
+    used as a filter unchanged.
+
+  version: 2.3.0
   contact:
     email: atlas-fence-developers@cern.ch
     name: ATLAS Glance developers
@@ -85,6 +97,9 @@ paths:
               <li>Fields and values must stay inside double quotes, and the whole <code>queryString</code> parameter must be URL-encoded when sent over HTTP.</li>
               <li>The parser does not define an escape syntax for embedded double quotes. Values containing <code>"</code> are therefore not supported.</li>
               <li>To compare against <code>NULL</code>, use the special token <code>__EMPTY__</code>, for example <code>"publicShortTitle" = "__EMPTY__"</code>.</li>
+              <li>Date fields are marked <em>(date)</em> in the field list. A filter takes the value exactly as the results report it: an ISO 8601 calendar date, with no time and no timezone offset, <code>YYYY-MM-DD</code>, for example <code>"creationDate" = "2018-11-28"</code>.</li>
+              <li>With <code>contain</code> and <code>not-contain</code>, any part of that format is accepted and is matched anywhere in the value, for example <code>"creationDate" contain "2018-11"</code> for any date in November 2018, or <code>"creationDate" contain "11-28"</code> for the 28th of November in any year.</li>
+              <li>Any other value returns <code>400 Bad Request</code> naming the accepted format. This covers <code>28/11/2018</code>, and also ISO 8601 shapes this API does not accept: the basic format <code>20181128</code>, week dates such as <code>2018-W48-3</code>, ordinal dates such as <code>2018-332</code>, and any value carrying seconds or a timezone offset such as <code>2018-11-28T00:00:00+01:00</code>.</li>
             </ul>
 
             </details>
@@ -93,7 +108,7 @@ paths:
             <summary>See searchable fields for <code>/searchAnalysis</code></summary>
 
             <ul>
-              <li><code>creationDate</code></li>
+              <li><code>creationDate</code> <em>(date)</em></li>
               <li><code>status</code></li>
               <li><code>shortTitle</code></li>
               <li><code>publicShortTitle</code></li>
@@ -134,7 +149,7 @@ paths:
               <li><code>extraMetadata</code></li>
               <li><code>relatedPublications.type</code></li>
               <li><code>relatedPublications.referenceCode</code></li>
-              <li><code>phase0.startDate</code></li>
+              <li><code>phase0.startDate</code> <em>(date)</em></li>
               <li><code>phase0.state</code></li>
               <li><code>phase0.eoiMeetings.title</code></li>
               <li><code>phase0.eoiMeetings.date</code></li>
@@ -156,7 +171,7 @@ paths:
               <li><code>phase0.editorialBoard.email</code></li>
               <li><code>phase0.editorialBoard.isChair</code> (<code>=</code> and <code>!=</code> only)</li>
               <li><code>phase0.editorialBoard.isExOfficio</code> (<code>=</code> and <code>!=</code> only)</li>
-              <li><code>phase0.editorialBoardFormedDate</code></li>
+              <li><code>phase0.editorialBoardFormedDate</code> <em>(date)</em></li>
               <li><code>phase0.preApprovalMeetings.title</code></li>
               <li><code>phase0.preApprovalMeetings.date</code></li>
               <li><code>phase0.preApprovalMeetings.comments</code></li>
@@ -167,7 +182,7 @@ paths:
               <li><code>phase0.approvalMeetings.comments</code></li>
               <li><code>phase0.approvalMeetings.label</code></li>
               <li><code>phase0.approvalMeetings.url</code></li>
-              <li><code>phase0.pgcOrSgcSignOffDate</code></li>
+              <li><code>phase0.pgcOrSgcSignOffDate</code> <em>(date)</em></li>
             </ul>
 
             </details>
@@ -262,6 +277,10 @@ paths:
               <li>Fields and values that contain spaces or special characters must stay inside double quotes, and the whole <code>queryString</code> parameter must be URL-encoded when sent over HTTP.</li>
               <li>The parser does not define an escape syntax for embedded double quotes. Values containing <code>"</code> are therefore not supported.</li>
               <li>To compare against <code>NULL</code>, use the special token <code>__EMPTY__</code>, for example <code>"publicShortTitle" = "__EMPTY__"</code>.</li>
+              <li>Date fields are marked <em>(date)</em> in the field list. A filter takes the value exactly as the results report it: an ISO 8601 calendar date, with no time and no timezone offset, <code>YYYY-MM-DD</code>, for example <code>"phase1.startDate" = "2018-11-28"</code>.</li>
+              <li>Fields marked <em>(date and time)</em> keep a time. A filter takes an ISO 8601 calendar date and time, at minute precision, with no seconds and no timezone offset, <code>YYYY-MM-DDTHH:MM</code>, for example <code>"publicationPhase.arXivSubmissionDate" = "2024-03-05T14:30"</code>. A space in place of the <code>T</code>, <code>2024-03-05 14:30</code>, is not accepted.</li>
+              <li>With <code>contain</code> and <code>not-contain</code>, any part of that format is accepted and is matched anywhere in the value, for example <code>"phase1.startDate" contain "2018-11"</code> for any date in November 2018, or <code>"phase1.startDate" contain "11-28"</code> for the 28th of November in any year. For a <em>(date and time)</em> field, <code>contain "14:30"</code> matches that time on any day.</li>
+              <li>Any other value returns <code>400 Bad Request</code> naming the accepted format. This covers <code>28/11/2018</code>, and also ISO 8601 shapes this API does not accept: the basic format <code>20181128</code>, week dates such as <code>2018-W48-3</code>, ordinal dates such as <code>2018-332</code>, and any value carrying seconds or a timezone offset such as <code>2018-11-28T00:00:00+01:00</code>.</li>
             </ul>
 
             </details>
@@ -302,7 +321,7 @@ paths:
               <li><code>rivetRoutinesUrl</code></li>
               <li><code>relatedAnalysis.referenceCode</code></li>
               <li><code>relatedAnalysis.type</code></li>
-              <li><code>phase1.startDate</code></li>
+              <li><code>phase1.startDate</code> <em>(date)</em></li>
               <li><code>phase1.state</code></li>
               <li><code>phase1.editorialBoard.cernCcid</code></li>
               <li><code>phase1.editorialBoard.firstName</code></li>
@@ -310,12 +329,13 @@ paths:
               <li><code>phase1.editorialBoard.email</code></li>
               <li><code>phase1.editorialBoard.isChair</code> (<code>=</code> and <code>!=</code> only)</li>
               <li><code>phase1.editorialBoard.isExOfficio</code> (<code>=</code> and <code>!=</code> only)</li>
-              <li><code>phase1.editorialBoardFormedDate</code></li>
-              <li><code>phase1.languageEditorsSignOffDate</code></li>
-              <li><code>phase1.presentationDate</code></li>
-              <li><code>phase1.pgcApprovalDate</code></li>
-              <li><code>phase1.editorialBoardDraftSignOffDate</code></li>
-              <li><code>phase1.draftReleasedDate</code></li>
+              <li><code>phase1.editorialBoardFormedDate</code> <em>(date)</em></li>
+              <li><code>phase1.languageEditorsSignOffDate</code> <em>(date)</em></li>
+              <li><code>phase1.presentationDate</code> <em>(date)</em></li>
+              <li><code>phase1.pgcApprovalDate</code> <em>(date)</em></li>
+              <li><code>phase1.editorialBoardDraftSignOffDate</code> <em>(date)</em></li>
+              <li><code>phase1.draft1CdsUrl</code></li>
+              <li><code>phase1.draftReleasedDate</code> <em>(date)</em></li>
               <li><code>phase1.pubcommChairOrDeputyOrDelegated.cernCcid</code></li>
               <li><code>phase1.pubcommChairOrDeputyOrDelegated.firstName</code></li>
               <li><code>phase1.pubcommChairOrDeputyOrDelegated.lastName</code></li>
@@ -324,27 +344,28 @@ paths:
               <li><code>phase1.spokespersonOrDeputyOrDelegated.firstName</code></li>
               <li><code>phase1.spokespersonOrDeputyOrDelegated.lastName</code></li>
               <li><code>phase1.spokespersonOrDeputyOrDelegated.email</code></li>
-              <li><code>phase1.atlasMeetingDate</code></li>
-              <li><code>phase1.pubcommSignOffDate</code></li>
-              <li><code>phase2.startDate</code></li>
+              <li><code>phase1.atlasMeetingDate</code> <em>(date)</em></li>
+              <li><code>phase1.pubcommSignOffDate</code> <em>(date)</em></li>
+              <li><code>phase2.startDate</code> <em>(date)</em></li>
               <li><code>phase2.state</code></li>
-              <li><code>phase2.editorialBoardDraft2SignOffDate</code></li>
-              <li><code>phase2.draft2ReleasedDate</code></li>
-              <li><code>phase2.draft2SentToCernDate</code></li>
-              <li><code>phase2.draft2CernSignOffDate</code></li>
+              <li><code>phase2.editorialBoardDraft2SignOffDate</code> <em>(date)</em></li>
+              <li><code>phase2.draft2CdsUrl</code></li>
+              <li><code>phase2.draft2ReleasedDate</code> <em>(date)</em></li>
+              <li><code>phase2.draft2SentToCernDate</code> <em>(date)</em></li>
+              <li><code>phase2.draft2CernSignOffDate</code> <em>(date)</em></li>
               <li><code>phase2.paperClosureMeetingUrls.label</code></li>
               <li><code>phase2.paperClosureMeetingUrls.url</code></li>
               <li><code>phase2.preliminaryPlotsAndResultsReleased</code> (<code>=</code> and <code>!=</code> only)</li>
-              <li><code>phase2.paperClosureDate</code></li>
-              <li><code>phase2.editorialBoardRevisedSignOffDate</code></li>
+              <li><code>phase2.paperClosureDate</code> <em>(date)</em></li>
+              <li><code>phase2.editorialBoardRevisedSignOffDate</code> <em>(date)</em></li>
               <li><code>phase2.pubcommChairOrDeputyOrDelegated.cernCcid</code></li>
               <li><code>phase2.pubcommChairOrDeputyOrDelegated.firstName</code></li>
               <li><code>phase2.pubcommChairOrDeputyOrDelegated.lastName</code></li>
               <li><code>phase2.pubcommChairOrDeputyOrDelegated.email</code></li>
-              <li><code>phase2.pubcommChairOrDeputySignOffDate</code></li>
-              <li><code>phase2.spokespersonDelegatedSignOffDate</code></li>
-              <li><code>phase2.spokespersonOrDeputySignOffDate</code></li>
-              <li><code>publicationPhase.startDate</code></li>
+              <li><code>phase2.pubcommChairOrDeputySignOffDate</code> <em>(date)</em></li>
+              <li><code>phase2.spokespersonDelegatedSignOffDate</code> <em>(date)</em></li>
+              <li><code>phase2.spokespersonOrDeputySignOffDate</code> <em>(date)</em></li>
+              <li><code>publicationPhase.startDate</code> <em>(date)</em></li>
               <li><code>publicationPhase.state</code></li>
               <li><code>publicationPhase.arXivUrls.label</code></li>
               <li><code>publicationPhase.arXivUrls.url</code></li>
@@ -352,15 +373,15 @@ paths:
               <li><code>publicationPhase.cernPreprintUrls.url</code></li>
               <li><code>publicationPhase.finalTitleTex</code></li>
               <li><code>publicationPhase.finalSubmissionJournal</code></li>
-              <li><code>publicationPhase.arXivSubmissionDate</code></li>
+              <li><code>publicationPhase.arXivSubmissionDate</code> <em>(date and time)</em></li>
               <li><code>publicationPhase.physicsBriefingUrls.label</code></li>
               <li><code>publicationPhase.physicsBriefingUrls.url</code></li>
-              <li><code>publicationPhase.firstRefereeReportDate</code></li>
-              <li><code>publicationPhase.journalAcceptanceDate</code></li>
-              <li><code>publicationPhase.firstProofDate</code></li>
+              <li><code>publicationPhase.firstRefereeReportDate</code> <em>(date and time)</em></li>
+              <li><code>publicationPhase.journalAcceptanceDate</code> <em>(date)</em></li>
+              <li><code>publicationPhase.firstProofDate</code> <em>(date and time)</em></li>
               <li><code>publicationPhase.finalJournalPublicationUrls.label</code></li>
               <li><code>publicationPhase.finalJournalPublicationUrls.url</code></li>
-              <li><code>publicationPhase.publishedOnlineDate</code></li>
+              <li><code>publicationPhase.publishedOnlineDate</code> <em>(date and time)</em></li>
             </ul>
 
             </details>
@@ -455,6 +476,9 @@ paths:
               <li>Fields and values that contain spaces or special characters must stay inside double quotes, and the whole <code>queryString</code> parameter must be URL-encoded when sent over HTTP.</li>
               <li>The parser does not define an escape syntax for embedded double quotes. Values containing <code>"</code> are therefore not supported.</li>
               <li>To compare against <code>NULL</code>, use the special token <code>__EMPTY__</code>, for example <code>"publicShortTitle" = "__EMPTY__"</code>.</li>
+              <li>Date fields are marked <em>(date)</em> in the field list. A filter takes the value exactly as the results report it: an ISO 8601 calendar date, with no time and no timezone offset, <code>YYYY-MM-DD</code>, for example <code>"phase1.startDate" = "2018-11-28"</code>.</li>
+              <li>With <code>contain</code> and <code>not-contain</code>, any part of that format is accepted and is matched anywhere in the value, for example <code>"phase1.startDate" contain "2018-11"</code> for any date in November 2018, or <code>"phase1.startDate" contain "11-28"</code> for the 28th of November in any year.</li>
+              <li>Any other value returns <code>400 Bad Request</code> naming the accepted format. This covers <code>28/11/2018</code>, and also ISO 8601 shapes this API does not accept: the basic format <code>20181128</code>, week dates such as <code>2018-W48-3</code>, ordinal dates such as <code>2018-332</code>, and any value carrying seconds or a timezone offset such as <code>2018-11-28T00:00:00+01:00</code>.</li>
             </ul>
 
             </details>
@@ -497,7 +521,7 @@ paths:
               <li><code>relatedAnalysis.type</code></li>
               <li><code>supersededBy.referenceCode</code></li>
               <li><code>supersededBy.type</code></li>
-              <li><code>phase1.startDate</code></li>
+              <li><code>phase1.startDate</code> <em>(date)</em></li>
               <li><code>phase1.state</code></li>
               <li><code>phase1.draftCdsUrl</code></li>
               <li><code>phase1.editorialBoard.cernCcid</code></li>
@@ -506,10 +530,10 @@ paths:
               <li><code>phase1.editorialBoard.email</code></li>
               <li><code>phase1.editorialBoard.isChair</code> (<code>=</code> and <code>!=</code> only)</li>
               <li><code>phase1.editorialBoard.isExOfficio</code> (<code>=</code> and <code>!=</code> only)</li>
-              <li><code>phase1.editorialBoardFormedDate</code></li>
-              <li><code>phase1.presentationDate</code></li>
-              <li><code>phase1.pgcApprovalDate</code></li>
-              <li><code>phase1.editorialBoardDraftSignOffDate</code></li>
+              <li><code>phase1.editorialBoardFormedDate</code> <em>(date)</em></li>
+              <li><code>phase1.presentationDate</code> <em>(date)</em></li>
+              <li><code>phase1.pgcApprovalDate</code> <em>(date)</em></li>
+              <li><code>phase1.editorialBoardDraftSignOffDate</code> <em>(date)</em></li>
               <li><code>phase1.firstSignOffResponsible.cernCcid</code></li>
               <li><code>phase1.firstSignOffResponsible.firstName</code></li>
               <li><code>phase1.firstSignOffResponsible.lastName</code></li>
@@ -518,10 +542,10 @@ paths:
               <li><code>phase1.secondSignOffResponsible.firstName</code></li>
               <li><code>phase1.secondSignOffResponsible.lastName</code></li>
               <li><code>phase1.secondSignOffResponsible.email</code></li>
-              <li><code>phase1.firstSignOffDate</code></li>
-              <li><code>phase1.secondSignOffDate</code></li>
+              <li><code>phase1.firstSignOffDate</code> <em>(date)</em></li>
+              <li><code>phase1.secondSignOffDate</code> <em>(date)</em></li>
               <li><code>phase1.publicWebPageUrlForFiguresAndTables</code></li>
-              <li><code>phase1.releaseDate</code></li>
+              <li><code>phase1.releaseDate</code> <em>(date)</em></li>
             </ul>
 
             </details>
@@ -618,6 +642,9 @@ paths:
               <li>Fields and values that contain spaces or special characters must stay inside double quotes, and the whole <code>queryString</code> parameter must be URL-encoded when sent over HTTP.</li>
               <li>The parser does not define an escape syntax for embedded double quotes. Values containing <code>"</code> are therefore not supported.</li>
               <li>To compare against <code>NULL</code>, use the special token <code>__EMPTY__</code>, for example <code>"publicShortTitle" = "__EMPTY__"</code>.</li>
+              <li>Date fields are marked <em>(date)</em> in the field list. A filter takes the value exactly as the results report it: an ISO 8601 calendar date, with no time and no timezone offset, <code>YYYY-MM-DD</code>, for example <code>"phase1.startDate" = "2018-11-28"</code>.</li>
+              <li>With <code>contain</code> and <code>not-contain</code>, any part of that format is accepted and is matched anywhere in the value, for example <code>"phase1.startDate" contain "2018-11"</code> for any date in November 2018, or <code>"phase1.startDate" contain "11-28"</code> for the 28th of November in any year.</li>
+              <li>Any other value returns <code>400 Bad Request</code> naming the accepted format. This covers <code>28/11/2018</code>, and also ISO 8601 shapes this API does not accept: the basic format <code>20181128</code>, week dates such as <code>2018-W48-3</code>, ordinal dates such as <code>2018-332</code>, and any value carrying seconds or a timezone offset such as <code>2018-11-28T00:00:00+01:00</code>.</li>
             </ul>
 
             </details>
@@ -660,7 +687,7 @@ paths:
               <li><code>relatedAnalysis.type</code></li>
               <li><code>supersededBy.referenceCode</code></li>
               <li><code>supersededBy.type</code></li>
-              <li><code>phase1.startDate</code></li>
+              <li><code>phase1.startDate</code> <em>(date)</em></li>
               <li><code>phase1.state</code></li>
               <li><code>phase1.draftCdsUrl</code></li>
               <li><code>phase1.readers.cernCcid</code></li>
@@ -669,15 +696,15 @@ paths:
               <li><code>phase1.readers.email</code></li>
               <li><code>phase1.readers.isFirstReader</code> (<code>=</code> and <code>!=</code> only)</li>
               <li><code>phase1.readers.isSecondReader</code> (<code>=</code> and <code>!=</code> only)</li>
-              <li><code>phase1.presentationDate</code></li>
-              <li><code>phase1.groupApprovalDate</code></li>
-              <li><code>phase1.firstReaderDraftSignOffDate</code></li>
-              <li><code>phase1.atlasCirculationDate</code></li>
-              <li><code>phase1.proceedToSignOffDate</code></li>
-              <li><code>phase1.firstReaderSignOffDate</code></li>
-              <li><code>phase1.secondReaderSignOffDate</code></li>
+              <li><code>phase1.presentationDate</code> <em>(date)</em></li>
+              <li><code>phase1.groupApprovalDate</code> <em>(date)</em></li>
+              <li><code>phase1.firstReaderDraftSignOffDate</code> <em>(date)</em></li>
+              <li><code>phase1.atlasCirculationDate</code> <em>(date)</em></li>
+              <li><code>phase1.proceedToSignOffDate</code> <em>(date)</em></li>
+              <li><code>phase1.firstReaderSignOffDate</code> <em>(date)</em></li>
+              <li><code>phase1.secondReaderSignOffDate</code> <em>(date)</em></li>
               <li><code>phase1.publicWebPageUrlForFiguresAndTables</code></li>
-              <li><code>phase1.releaseDate</code></li>
+              <li><code>phase1.releaseDate</code> <em>(date)</em></li>
             </ul>
 
             </details>
@@ -766,6 +793,10 @@ paths:
 
             <ul>
               <li><code>name</code></li>
+              <li><code>conveners.cernCcid</code></li>
+              <li><code>conveners.firstName</code></li>
+              <li><code>conveners.lastName</code></li>
+              <li><code>conveners.email</code></li>
             </ul>
 
             </details>
@@ -773,6 +804,7 @@ paths:
             Examples:
             - `"name" contain "EGM"`
             - `"name" = "EGAM"`
+            - `"conveners.cernCcid" contain "123456"`
           required: false
           schema:
             type: string
@@ -847,6 +879,10 @@ paths:
 
             <ul>
               <li><code>name</code></li>
+              <li><code>conveners.cernCcid</code></li>
+              <li><code>conveners.firstName</code></li>
+              <li><code>conveners.lastName</code></li>
+              <li><code>conveners.email</code></li>
             </ul>
 
             </details>
@@ -854,6 +890,7 @@ paths:
             Examples:
             - `"name" contain "HIGG"`
             - `"name" = "HIGG-1"`
+            - `"conveners.cernCcid" contain "123456"`
           required: false
           schema:
             type: string
@@ -1045,6 +1082,9 @@ paths:
               <li>Fields and values that contain spaces or special characters must stay inside double quotes, and the whole <code>queryString</code> parameter must be URL-encoded when sent over HTTP.</li>
               <li>The parser does not define an escape syntax for embedded double quotes. Values containing <code>"</code> are therefore not supported.</li>
               <li>To compare against <code>NULL</code>, use the special token <code>__EMPTY__</code>, for example <code>"referenceCode" = "__EMPTY__"</code>.</li>
+              <li>Date fields are marked <em>(date)</em> in the field list. A filter takes the value exactly as the results report it: an ISO 8601 calendar date, with no time and no timezone offset, <code>YYYY-MM-DD</code>, for example <code>"phase1.startDate" = "2018-11-28"</code>.</li>
+              <li>With <code>contain</code> and <code>not-contain</code>, any part of that format is accepted and is matched anywhere in the value, for example <code>"phase1.startDate" contain "2018-11"</code> for any date in November 2018, or <code>"phase1.startDate" contain "11-28"</code> for the 28th of November in any year.</li>
+              <li>Any other value returns <code>400 Bad Request</code> naming the accepted format. This covers <code>28/11/2018</code>, and also ISO 8601 shapes this API does not accept: the basic format <code>20181128</code>, week dates such as <code>2018-W48-3</code>, ordinal dates such as <code>2018-332</code>, and any value carrying seconds or a timezone offset such as <code>2018-11-28T00:00:00+01:00</code>.</li>
             </ul>
 
             </details>
@@ -1075,10 +1115,10 @@ paths:
               <li><code>metadata.collisions.luminosityUnit</code></li>
               <li><code>supersededBy.referenceCode</code></li>
               <li><code>supersededBy.type</code></li>
-              <li><code>phase1.startDate</code></li>
+              <li><code>phase1.startDate</code> <em>(date)</em></li>
               <li><code>phase1.state</code></li>
               <li><code>phase1.draftCdsUrl</code></li>
-              <li><code>phase1.groupCoordinatorSignOff</code></li>
+              <li><code>phase1.groupCoordinatorSignOff</code> <em>(date)</em></li>
               <li><code>phase1.finalCdsReport</code></li>
             </ul>
 
@@ -1753,6 +1793,8 @@ components:
                     type: string
                   editorialBoardDraftSignOffDate:
                     type: string
+                  draft1CdsUrl:
+                    type: string
                   draftReleasedDate:
                     type: string
                   pubcommChairOrDeputyOrDelegated:
@@ -1789,6 +1831,8 @@ components:
                   state:
                     type: string
                   editorialBoardDraft2SignOffDate:
+                    type: string
+                  draft2CdsUrl:
                     type: string
                   draft2ReleasedDate:
                     type: string
@@ -2142,9 +2186,23 @@ components:
             type: object
             required:
               - name
+              - conveners
             properties:
               name:
                 type: string
+              conveners:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cernCcid:
+                      type: string
+                    firstName:
+                      type: string
+                    lastName:
+                      type: string
+                    email:
+                      type: string
         numberOfResults:
           type: integer
           description: Number of matching records.
@@ -2427,9 +2485,23 @@ components:
             type: object
             required:
               - name
+              - conveners
             properties:
               name:
                 type: string
+              conveners:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    cernCcid:
+                      type: string
+                    firstName:
+                      type: string
+                    lastName:
+                      type: string
+                    email:
+                      type: string
         numberOfResults:
           type: integer
           description: Number of matching records.
