@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from typing import TYPE_CHECKING
 
 from rich.console import Console
 from rich.json import JSON
@@ -13,6 +14,11 @@ from stare.auth import TokenManager
 from stare.client import Glance
 from stare.exceptions import ResponseParseError, StareError
 from stare.settings import StareSettings
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from stare.models import Person
 
 console = Console()
 err_console = Console(stderr=True)
@@ -25,6 +31,14 @@ def sizeof_fmt(num: float, suffix: str = "B") -> str:
             return f"{num:3.1f}{unit}{suffix}"
         num /= 1024.0
     return f"{num:.1f}Yi{suffix}"
+
+
+def format_people(people: Iterable[Person]) -> str:
+    """Join people as "First Last, First Last", skipping missing name parts."""
+    names = (
+        " ".join(part for part in (p.first_name, p.last_name) if part) for p in people
+    )
+    return ", ".join(name for name in names if name)
 
 
 def handle_error(exc: StareError) -> None:

@@ -53,6 +53,7 @@ class PaperPhase1(_Base):
     presentation_date: date | None = None
     pgc_approval_date: date | None = None
     editorial_board_draft_sign_off_date: date | None = None
+    draft1_cds_url: str | None = None
     draft_released_date: date | None = None
     pubcomm_chair_or_deputy_or_delegated: Person | None = None
     spokesperson_or_deputy_or_delegated: Person | None = None
@@ -66,6 +67,7 @@ class PaperPhase2(_Base):
     state: LenientPaperPhase2State | None = None
     start_date: date | None = None
     editorial_board_draft2_sign_off_date: date | None = None
+    draft2_cds_url: str | None = None
     draft2_released_date: date | None = None
     draft2_sent_to_cern_date: date | None = None
     draft2_cern_sign_off_date: date | None = None

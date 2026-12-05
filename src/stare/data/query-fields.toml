@@ -153,6 +153,10 @@ boolean_fields = [
 
 [leadinggroup]
 fields = [
+    "conveners.cernCcid",
+    "conveners.email",
+    "conveners.firstName",
+    "conveners.lastName",
     "name",
 ]
 boolean_fields = []
@@ -185,6 +189,7 @@ fields = [
     "metadata.mvaMlTools.name",
     "metadata.statisticalTools.name",
     "phase1.atlasMeetingDate",
+    "phase1.draft1CdsUrl",
     "phase1.draftReleasedDate",
     "phase1.editorialBoard.cernCcid",
     "phase1.editorialBoard.email",
@@ -208,6 +213,7 @@ fields = [
     "phase1.spokespersonOrDeputyOrDelegated.lastName",
     "phase1.startDate",
     "phase1.state",
+    "phase2.draft2CdsUrl",
     "phase2.draft2CernSignOffDate",
     "phase2.draft2ReleasedDate",
     "phase2.draft2SentToCernDate",
@@ -371,6 +377,10 @@ boolean_fields = [
 
 [subgroup]
 fields = [
+    "conveners.cernCcid",
+    "conveners.email",
+    "conveners.firstName",
+    "conveners.lastName",
     "name",
 ]
 boolean_fields = []

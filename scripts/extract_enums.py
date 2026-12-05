@@ -1,6 +1,6 @@
 """
 Markdown comes from:
-https://www.notion.so/Query-Status-States-Mapping-349c4b623e3581c99e34fe2b78cc7248
+https://confluence.cern.ch/pages/viewpage.action?pageId=774931759&spaceKey=atglance&title=Query%2BStatus%2BStates%2BMapping
 """
 
 import re

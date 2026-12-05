@@ -19,7 +19,7 @@ if sys.platform != "win32":  # pty/termios do not exist on Windows
     import pty
 
 from stare import __version__
-from stare.cli import app
+from stare.cli import app, utils
 from stare.cli._params import OUTPUT_HELP
 from stare.cli.triggers import _OBJ_RE, _render_category, _render_trigger_name
 from stare.dsl.errors import DSLValidationError
@@ -37,6 +37,7 @@ from stare.models import (
     ConfNoteSearchResult,
     Paper,
     PaperSearchResult,
+    Person,
     Plot,
     PlotSearchResult,
     PubNote,
@@ -181,14 +182,37 @@ SAMPLE_PUBLICATION = PublicationSummary.model_validate(
     {"referenceCode": "HDBS-2024-01", "type": "Paper", "shortTitle": "Test paper"}
 )
 
+_HAN = {
+    "cernCcid": "111111",
+    "firstName": "Han",
+    "lastName": "Solo",
+    "email": "Han.Solo@star.wars",
+}
+_LEIA = {
+    "cernCcid": "222222",
+    "firstName": "Leia",
+    "lastName": "Organa",
+    "email": "Leia.Organa@star.wars",
+}
+
 SAMPLE_LEADGROUPS = LeadingGroupSearchResult.model_validate(
-    {"numberOfResults": 2, "results": [{"name": "SUSY"}, {"name": "HDBS"}]}
+    {
+        "numberOfResults": 2,
+        "results": [
+            {"name": "SUSY", "conveners": [_HAN, _LEIA]},
+            {"name": "HDBS", "conveners": []},
+        ],
+    }
 )
 
 SAMPLE_SUBGROUPS = SubgroupSearchResult.model_validate(
     {
         "numberOfResults": 3,
-        "results": [{"name": "HDBS-1"}, {"name": "HDBS-2"}, {"name": "SUSY-2"}],
+        "results": [
+            {"name": "HDBS-1", "conveners": [_HAN]},
+            {"name": "HDBS-2"},
+            {"name": "SUSY-2", "conveners": [_LEIA]},
+        ],
     }
 )
 
@@ -1079,6 +1103,31 @@ def test_leadinggroups_search_json_output() -> None:
     assert data["results"][0]["name"] == "SUSY"
 
 
+@pytest.mark.parametrize(
+    ("people", "expected"),
+    [
+        ([], ""),
+        ([_HAN], "Han Solo"),
+        ([_HAN, _LEIA], "Han Solo, Leia Organa"),
+        ([{"lastName": "Solo"}], "Solo"),
+        ([{"firstName": "Han", "lastName": None}], "Han"),
+    ],
+)
+def test_format_people(people: list[dict[str, str | None]], expected: str) -> None:
+    persons = [Person.model_validate(p) for p in people]
+    assert utils.format_people(persons) == expected
+
+
+def test_leadinggroups_search_no_json_shows_conveners() -> None:
+    with patch("stare.cli.utils.make_glance", return_value=_mock_glance()):
+        result = runner.invoke(
+            app, ["leadinggroups", "search", "--no-json"], terminal_width=200
+        )
+    assert result.exit_code == 0
+    assert "Conveners" in result.output
+    assert "Han Solo, Leia Organa" in result.output
+
+
 def test_leadinggroups_search_with_query() -> None:
     g = _mock_glance()
     with patch("stare.cli.utils.make_glance", return_value=g):
@@ -1122,6 +1171,16 @@ def test_subgroups_search_no_json_groups_by_prefix() -> None:
     # Full "PREFIX-suffix" strings should not appear (split into heading + content)
     assert "HDBS-1" not in result.output
     assert "SUSY-2" not in result.output
+
+
+def test_subgroups_search_no_json_shows_conveners() -> None:
+    with patch("stare.cli.utils.make_glance", return_value=_mock_glance()):
+        result = runner.invoke(
+            app, ["subgroups", "search", "--no-json"], terminal_width=200
+        )
+    assert result.exit_code == 0
+    assert "Han Solo" in result.output
+    assert "Leia Organa" in result.output
 
 
 def test_subgroups_search_no_json_same_prefix_grouped_together() -> None:

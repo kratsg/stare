@@ -7,7 +7,7 @@ from typing import Generic, TypeVar
 from pydantic import Field
 
 from stare.models.analysis import Analysis
-from stare.models.common import Groups, _Base
+from stare.models.common import Groups, Person, _Base
 from stare.models.confnote import ConfNote
 from stare.models.enums import LenientPublicationType
 from stare.models.paper import Paper
@@ -84,6 +84,7 @@ class LeadingGroup(_Base):
     """A leading physics group returned by GET /searchLeadingGroup."""
 
     name: str
+    conveners: list[Person] = Field(default_factory=list)
 
 
 class LeadingGroupSearchResult(_SearchResultsBase[LeadingGroup]):
@@ -94,6 +95,7 @@ class Subgroup(_Base):
     """A physics subgroup returned by GET /searchSubgroup."""
 
     name: str
+    conveners: list[Person] = Field(default_factory=list)
 
 
 class SubgroupSearchResult(_SearchResultsBase[Subgroup]):

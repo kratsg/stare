@@ -32,7 +32,7 @@ class PlotPhase1(_Base):
     state: LenientPlotPhase1State | None = None
     start_date: date | None = None
     draft_cds_url: str | None = None
-    group_coordinator_sign_off: str | None = None
+    group_coordinator_sign_off: date | None = None
     final_cds_report: str | None = None
 
 
@@ -76,7 +76,7 @@ class Plot(_Base):
                 timeline.add_row("Start", str(p1.start_date))
                 timeline_has_rows = True
             if p1.group_coordinator_sign_off:
-                timeline.add_row("Coord Sign-off", p1.group_coordinator_sign_off)
+                timeline.add_row("Coord Sign-off", str(p1.group_coordinator_sign_off))
                 timeline_has_rows = True
             if p1.final_cds_report:
                 timeline.add_row("Final CDS Report", p1.final_cds_report)

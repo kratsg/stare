@@ -31,8 +31,9 @@ leadinggroup_app = typer.Typer(
 def _render_search_table(result: LeadingGroupSearchResult) -> None:
     table = Table(title=f"Leading Groups ({result.number_of_results} total)")
     table.add_column("Name", style="cyan")
+    table.add_column("Conveners")
     for item in result.results:
-        table.add_row(item.name or "")
+        table.add_row(item.name or "", utils.format_people(item.conveners))
     utils.console.print(table)
 
 
