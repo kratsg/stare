@@ -634,10 +634,17 @@ class TestPaperPhase1:
         assert p.draft_released_date is not None
         assert p.draft_released_date == date(2024, 6, 1)
 
+    def test_draft1_cds_url(self) -> None:
+        p = PaperPhase1.model_validate(
+            {"draft1CdsUrl": "https://cds.cern.ch/record/0000101"}
+        )
+        assert p.draft1_cds_url == "https://cds.cern.ch/record/0000101"
+
     def test_all_optional(self) -> None:
         p = PaperPhase1.model_validate({})
         assert p.state is None
         assert p.draft_released_date is None
+        assert p.draft1_cds_url is None
 
 
 class TestPaperPhase2:
@@ -653,6 +660,12 @@ class TestPaperPhase2:
         assert p.draft2_cern_sign_off_date == date(2024, 8, 1)
         assert p.preliminary_plots_and_results_released is True
 
+    def test_draft2_cds_url(self) -> None:
+        p = PaperPhase2.model_validate(
+            {"draft2CdsUrl": "https://cds.cern.ch/record/0000102"}
+        )
+        assert p.draft2_cds_url == "https://cds.cern.ch/record/0000102"
+
     def test_preliminary_plots_false(self) -> None:
         p = PaperPhase2.model_validate({"preliminaryPlotsAndResultsReleased": False})
         assert p.preliminary_plots_and_results_released is False
@@ -662,6 +675,7 @@ class TestPaperPhase2:
         assert p.draft2_released_date is None
         assert p.draft2_cern_sign_off_date is None
         assert p.preliminary_plots_and_results_released is None
+        assert p.draft2_cds_url is None
 
 
 class TestPublicationPhase:
@@ -929,6 +943,29 @@ class TestLeadingGroup:
         with pytest.raises(ResponseParseError):
             LeadingGroup.model_validate({})
 
+    def test_conveners(self) -> None:
+        g = LeadingGroup.model_validate(
+            {
+                "name": "SUSY",
+                "conveners": [
+                    {
+                        "cernCcid": "123456",
+                        "firstName": "Han",
+                        "lastName": "Solo",
+                        "email": "Han.Solo@star.wars",
+                    }
+                ],
+            }
+        )
+        assert len(g.conveners) == 1
+        assert isinstance(g.conveners[0], Person)
+        assert g.conveners[0].cern_ccid == "123456"
+        assert g.conveners[0].email == "Han.Solo@star.wars"
+
+    def test_conveners_default_empty(self) -> None:
+        g = LeadingGroup.model_validate({"name": "SUSY"})
+        assert g.conveners == []
+
 
 class TestSubgroup:
     def test_parse(self) -> None:
@@ -938,6 +975,29 @@ class TestSubgroup:
     def test_missing_name_raises(self) -> None:
         with pytest.raises(ResponseParseError):
             Subgroup.model_validate({})
+
+    def test_conveners(self) -> None:
+        s = Subgroup.model_validate(
+            {
+                "name": "SUSY-1",
+                "conveners": [
+                    {
+                        "cernCcid": "123456",
+                        "firstName": "Han",
+                        "lastName": "Solo",
+                        "email": "Han.Solo@star.wars",
+                    }
+                ],
+            }
+        )
+        assert len(s.conveners) == 1
+        assert isinstance(s.conveners[0], Person)
+        assert s.conveners[0].cern_ccid == "123456"
+        assert s.conveners[0].email == "Han.Solo@star.wars"
+
+    def test_conveners_default_empty(self) -> None:
+        s = Subgroup.model_validate({"name": "SUSY-1"})
+        assert s.conveners == []
 
 
 class TestLeadingGroupSearchResult:
@@ -1485,7 +1545,7 @@ class TestRichRendering:
                 "phase1": {
                     "startDate": "2018-05-14",
                     "state": "Phase 1 Finished",
-                    "groupCoordinatorSignOff": "Approved",
+                    "groupCoordinatorSignOff": "2018-06-01",
                 },
                 "analysisTeam": [
                     {
@@ -1807,14 +1867,14 @@ class TestPlotPhase1:
                 "startDate": "2018-05-14",
                 "state": "Phase 1 Finished",
                 "draftCdsUrl": "https://cds.cern.ch/record/0000202",
-                "groupCoordinatorSignOff": "Approved",
+                "groupCoordinatorSignOff": "2018-06-01",
                 "finalCdsReport": "https://cds.cern.ch/record/0000203",
             }
         )
         assert p.start_date == date(2018, 5, 14)
         assert p.state == "Phase 1 Finished"
         assert p.draft_cds_url == "https://cds.cern.ch/record/0000202"
-        assert p.group_coordinator_sign_off == "Approved"
+        assert p.group_coordinator_sign_off == date(2018, 6, 1)
         assert p.final_cds_report == "https://cds.cern.ch/record/0000203"
 
     def test_all_optional(self) -> None:
