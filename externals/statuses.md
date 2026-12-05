@@ -165,8 +165,8 @@ API.
 | Raw Value           | Display Label              |
 | ------------------- | -------------------------- |
 | `not_started`       | Phase 1 Data               |
+| `review_approval`   | Plots Review and Approval  |
 | `atlas_circulation` | ATLAS Circulation          |
+| `sign_off`          | Sign-Off or Re-circulation |
 | `finish_phase`      | Finish Phase               |
 | `finished`          | Phase 1 Finished           |
-| `review_approval`   | Plots Review and Approval  |
-| `sign_off`          | Sign-Off or Re-circulation |
