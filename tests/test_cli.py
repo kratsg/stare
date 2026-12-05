@@ -315,6 +315,27 @@ def test_auth_login_shows_error_on_failure() -> None:
     assert "Auth failed" in result.output
 
 
+def test_auth_login_manual_code_gives_up_quietly_on_eof() -> None:
+    # Issue #101: with a non-interactive stdin, typer.prompt hits EOF and
+    # raises Abort. The callback runs in TokenManager.login's background
+    # thread, so an escaping Abort prints a traceback; it must return None
+    # instead so login keeps waiting for the automatic redirect.
+    manual_codes: list[str | None] = []
+
+    def _login(**kwargs: object) -> None:
+        get_manual_code = kwargs["get_manual_code"]
+        assert callable(get_manual_code)
+        manual_codes.append(get_manual_code())
+
+    mock_tm = MagicMock()
+    mock_tm.login.side_effect = _login
+    with patch("stare.cli.utils.make_token_manager", return_value=mock_tm):
+        result = runner.invoke(app, ["auth", "login"], input="")
+    assert result.exit_code == 0, result.output
+    assert manual_codes == [None]
+    assert "Authenticated successfully" in result.output
+
+
 def test_auth_login_is_not_offline_by_default() -> None:
     mock_tm = MagicMock()
     with patch("stare.cli.utils.make_token_manager", return_value=mock_tm):

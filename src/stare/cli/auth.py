@@ -50,7 +50,13 @@ def auth_login(
             "[dim][bold]code=[/bold] value in the redirect URL and paste it below.[/dim]\n"
             "[dim](Press Enter to keep waiting for the automatic redirect.)[/dim]"
         )
-        raw = typer.prompt("Authorization code", default="", show_default=False)
+        try:
+            raw = typer.prompt("Authorization code", default="", show_default=False)
+        except typer.Abort:
+            # stdin hit EOF (non-interactive shell). This runs in login's
+            # background thread, so give up on manual entry and keep waiting
+            # for the redirect rather than letting Abort print a traceback.
+            return None
         return raw.strip() or None
 
     try:
