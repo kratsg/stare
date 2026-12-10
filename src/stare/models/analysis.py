@@ -124,6 +124,12 @@ class AnalysisPhase0(_Base):
         return result
 
 
+class ClonedFrom(_Base):
+    """The analysis this analysis was cloned from."""
+
+    reference_code: str
+
+
 class Analysis(_Base):
     """A single ATLAS analysis record."""
 
@@ -138,6 +144,7 @@ class Analysis(_Base):
     analysis_team: AnalysisTeam = Field(default_factory=AnalysisTeam)
     metadata: AnalysisMetadata | None = None
     related_publications: list[RelatedPublication] = Field(default_factory=list)
+    cloned_from: ClonedFrom | None = None
     phase0: AnalysisPhase0 | None = None
     extra_metadata: dict[str, Any] | None = None
 
