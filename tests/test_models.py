@@ -2018,6 +2018,21 @@ class TestRealWorldAnalysis:
         assert len(r.related_publications) == 1
         assert r.related_publications[0].reference_code == "CONF-HDBS-2023-22"
 
+    def test_cloned_from(self) -> None:
+        data = json.loads((_FIXTURES / "analysis_search.json").read_text())
+        data["results"][0]["clonedFrom"] = {"referenceCode": "ANA-HDBS-2018-33"}
+        r = AnalysisSearchResult.model_validate(data).results[0]
+        assert r.cloned_from is not None
+        assert r.cloned_from.reference_code == "ANA-HDBS-2018-33"
+        assert r.model_dump(by_alias=True)["clonedFrom"] == {
+            "referenceCode": "ANA-HDBS-2018-33"
+        }
+
+    def test_cloned_from_absent(self) -> None:
+        data = json.loads((_FIXTURES / "analysis_search.json").read_text())
+        r = AnalysisSearchResult.model_validate(data).results[0]
+        assert r.cloned_from is None
+
     def test_analysis_framework_list_fields(self) -> None:
         data = json.loads((_FIXTURES / "analysis_search.json").read_text())
         r = AnalysisSearchResult.model_validate(data).results[0]

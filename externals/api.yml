@@ -14,7 +14,7 @@ info:
     Filters take these same two shapes, so a value read from a result can be
     used as a filter unchanged.
 
-  version: 2.3.0
+  version: 2.4.0
   contact:
     email: atlas-fence-developers@cern.ch
     name: ATLAS Glance developers
@@ -149,6 +149,7 @@ paths:
               <li><code>extraMetadata</code></li>
               <li><code>relatedPublications.type</code></li>
               <li><code>relatedPublications.referenceCode</code></li>
+              <li><code>clonedFrom.referenceCode</code></li>
               <li><code>phase0.startDate</code> <em>(date)</em></li>
               <li><code>phase0.state</code></li>
               <li><code>phase0.eoiMeetings.title</code></li>
@@ -1500,6 +1501,13 @@ components:
                       type: string
                     type:
                       type: string
+              clonedFrom:
+                type: object
+                required:
+                  - referenceCode
+                properties:
+                  referenceCode:
+                    type: string
               phase0:
                 type: object
                 properties:

@@ -10,6 +10,7 @@ fields = [
     "analysisTeam.isAnalysisContact",
     "analysisTeam.isContactEditor",
     "analysisTeam.lastName",
+    "clonedFrom.referenceCode",
     "creationDate",
     "documentation.repositories.gitlabId",
     "documentation.repositories.type",
